@@ -4,7 +4,7 @@ addon_data.utils = {}
 
 -- Sends the given message to the chat frame with the addon name in front.
 addon_data.utils.PrintMsg = function(msg)
-	chat_msg = "|cFF00FFB0" .. addon_name .. ": |r" .. msg
+	local chat_msg = "|cFF00FFB0" .. addon_name .. ": |r" .. msg
 	DEFAULT_CHAT_FRAME:AddMessage(chat_msg)
 end
 
@@ -15,7 +15,7 @@ addon_data.utils.SimpleRound = function(num, step)
 end
 
 -- used for searching through nested tables
-addon_data.utils.DeepCopy = function(src, dst)
+local function DeepCopy(src, dst)
     if type(src) ~= "table" then return src end
     dst = dst or {}
     for k, v in pairs(src) do
@@ -27,3 +27,4 @@ addon_data.utils.DeepCopy = function(src, dst)
     end
     return dst
 end
+addon_data.utils.DeepCopy = DeepCopy

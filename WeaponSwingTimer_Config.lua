@@ -293,6 +293,171 @@ addon_data.config.CreateConfigPanel = function(parent_panel)
     return panel
 end
 
+local function CreateCustomDropDown(parent, name, width, defaultText)
+    local dropdown = CreateFrame("Button", name, parent, "BackdropTemplate")
+    dropdown:SetSize(width, 22)
+    dropdown:SetBackdrop({
+        bgFile = "Interface/Tooltips/UI-Tooltip-Background",
+        edgeFile = "Interface/Tooltips/UI-Tooltip-Border",
+        tile = true,
+        tileSize = 16,
+        edgeSize = 12,
+        insets = { left = 3, right = 3, top = 3, bottom = 3 }
+    })
+    dropdown:SetBackdropColor(0.05, 0.05, 0.05, 0.95)
+    dropdown:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)
+
+    dropdown.Text = dropdown:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    dropdown.Text:SetPoint("LEFT", 8, 0)
+    dropdown.Text:SetPoint("RIGHT", -24, 0)
+    dropdown.Text:SetJustifyH("LEFT")
+    dropdown.Text:SetText(defaultText)
+    dropdown.Text:SetTextColor(0.9, 0.9, 0.9, 1)
+
+    dropdown.Arrow = dropdown:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    dropdown.Arrow:SetPoint("RIGHT", -8, 0)
+    dropdown.Arrow:SetText("▼")
+    dropdown.Arrow:SetTextColor(0.6, 0.6, 0.6, 1)
+
+    local listFrame = CreateFrame("Frame", name .. "List", dropdown, "BackdropTemplate")
+    listFrame:SetClampedToScreen(true)
+    listFrame:SetBackdrop({
+        bgFile = "Interface/Tooltips/UI-Tooltip-Background",
+        edgeFile = "Interface/Tooltips/UI-Tooltip-Border",
+        tile = true,
+        tileSize = 16,
+        edgeSize = 12,
+        insets = { left = 3, right = 3, top = 3, bottom = 3 }
+    })
+    listFrame:SetBackdropColor(0.05, 0.05, 0.05, 0.98)
+    listFrame:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)
+    listFrame:SetFrameStrata("DIALOG")
+    listFrame:Hide()
+
+    dropdown.listFrame = listFrame
+    dropdown.buttons = {}
+    dropdown.numActiveButtons = 0
+
+    local catcher = CreateFrame("Button", name .. "Catcher", UIParent)
+    catcher:SetFrameStrata("DIALOG")
+    catcher:SetFrameLevel(listFrame:GetFrameLevel() - 1)
+    catcher:SetAllPoints(UIParent)
+    catcher:Hide()
+    catcher:SetScript("OnClick", function()
+        listFrame:Hide()
+        catcher:Hide()
+        dropdown.Arrow:SetText("▼")
+        dropdown.Arrow:SetTextColor(0.6, 0.6, 0.6, 1)
+    end)
+
+    dropdown:SetScript("OnHide", function()
+        listFrame:Hide()
+        catcher:Hide()
+        dropdown.Arrow:SetText("▼")
+        dropdown.Arrow:SetTextColor(0.6, 0.6, 0.6, 1)
+    end)
+
+    dropdown:SetScript("OnClick", function()
+        PlaySound(856)
+        if listFrame:IsShown() then
+            listFrame:Hide()
+            catcher:Hide()
+            dropdown.Arrow:SetText("▼")
+            dropdown.Arrow:SetTextColor(0.6, 0.6, 0.6, 1)
+        else
+            if dropdown.initialize then
+                dropdown.initialize(dropdown)
+            end
+            listFrame:ClearAllPoints()
+            listFrame:SetPoint("TOPLEFT", dropdown, "BOTTOMLEFT", 0, -2)
+            listFrame:SetPoint("TOPRIGHT", dropdown, "BOTTOMRIGHT", 0, -2)
+            listFrame:Show()
+            catcher:Show()
+            dropdown.Arrow:SetText("▲")
+            dropdown.Arrow:SetTextColor(1, 0.82, 0, 1)
+        end
+    end)
+
+    dropdown.SetText = function(self, text)
+        self.Text:SetText(text)
+    end
+
+    dropdown.ResetButtons = function(self)
+        for _, btn in ipairs(self.buttons) do
+            btn:Hide()
+        end
+        self.numActiveButtons = 0
+    end
+
+    dropdown.AddButton = function(self, text, value, onClickFunc, checked)
+        self.numActiveButtons = self.numActiveButtons + 1
+        local index = self.numActiveButtons
+        local btn = self.buttons[index]
+        if not btn then
+            btn = CreateFrame("Button", nil, self.listFrame)
+            btn:SetHeight(18)
+            
+            local highlight = btn:CreateTexture(nil, "BACKGROUND")
+            highlight:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+            highlight:SetBlendMode("ADD")
+            highlight:SetAllPoints()
+            btn:SetHighlightTexture(highlight)
+
+            btn.text = btn:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+            btn.text:SetPoint("LEFT", 6, 0)
+            btn.text:SetPoint("RIGHT", -20, 0)
+            btn.text:SetJustifyH("LEFT")
+
+            btn.check = btn:CreateTexture(nil, "ARTWORK")
+            btn.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+            btn.check:SetSize(14, 14)
+            btn.check:SetPoint("RIGHT", -2, 0)
+
+            self.buttons[index] = btn
+        end
+
+        btn.text:SetText(text)
+        if checked then
+            btn.check:Show()
+            btn.text:SetTextColor(1, 0.82, 0, 1)
+        else
+            btn.check:Hide()
+            btn.text:SetTextColor(1, 1, 1, 1)
+        end
+
+        btn:SetScript("OnClick", function()
+            PlaySound(856)
+            onClickFunc(value)
+            self.listFrame:Hide()
+            catcher:Hide()
+            self.Arrow:SetText("▼")
+            self.Arrow:SetTextColor(0.6, 0.6, 0.6, 1)
+        end)
+
+        btn:ClearAllPoints()
+        if index == 1 then
+            btn:SetPoint("TOPLEFT", self.listFrame, "TOPLEFT", 6, -6)
+            btn:SetPoint("TOPRIGHT", self.listFrame, "TOPRIGHT", -6, -6)
+        else
+            btn:SetPoint("TOPLEFT", self.buttons[index - 1], "BOTTOMLEFT", 0, -2)
+            btn:SetPoint("TOPRIGHT", self.buttons[index - 1], "BOTTOMRIGHT", 0, -2)
+        end
+
+        btn:Show()
+    end
+
+    dropdown.UpdateHeight = function(self)
+        if self.numActiveButtons == 0 then
+            self.listFrame:SetHeight(12)
+        else
+            local height = 12 + (self.numActiveButtons * 18) + ((self.numActiveButtons - 1) * 2)
+            self.listFrame:SetHeight(height)
+        end
+    end
+
+    return dropdown
+end
+
 addon_data.config.CreateProfilesPanel = function(parent)
     local panel = parent
 
@@ -305,54 +470,48 @@ addon_data.config.CreateProfilesPanel = function(parent)
     panel.desc:SetPoint("TOPLEFT", 10, -40)
     panel.desc:SetTextColor(1, 1, 1, 1)
 
-    -- Dropdown
-    panel.profile_dropdown = CreateFrame("Frame", addon_name .. "ProfileDropDown", panel, "UIDropDownMenuTemplate")
-    panel.profile_dropdown:SetPoint("TOPLEFT", 10, -70)
-
     local function GetCurrentProfile()
         return addon_data.db and addon_data.db:GetCurrentProfile() or "Default"
     end
 
+    -- Dropdown
+    panel.profile_dropdown = CreateCustomDropDown(panel, addon_name .. "ProfileDropDown", 140, GetCurrentProfile())
+    panel.profile_dropdown:SetPoint("TOPLEFT", 10, -70)
+
     local function RefreshDropdownText()
-        UIDropDownMenu_SetText(panel.profile_dropdown, GetCurrentProfile())
+        panel.profile_dropdown:SetText(GetCurrentProfile())
     end
 
     local function RefreshAllAfterProfileChange()
-        -- Rebind aliases from DB (your helper from InitDB)
         if addon_data.core.RefreshFromDB then
             addon_data.core.RefreshFromDB()
         end
 
-        -- Update config panels if you have a global updater
         if addon_data.core.UpdateAllVisualsOnSettingsChange then
             addon_data.core.UpdateAllVisualsOnSettingsChange()
         end
     end
 
-    local function InitializeDropDown(self, level)
-        local info = UIDropDownMenu_CreateInfo()
-        info.func = function(btn)
-            addon_data.db:SetProfile(btn.value)
-            RefreshDropdownText()
-            RefreshAllAfterProfileChange()
-        end
+    local function InitializeDropDown(self)
+        self:ResetButtons()
 
-        -- List existing profiles
         local profiles = addon_data.db:GetProfiles()
         table.sort(profiles)
+        local current = GetCurrentProfile()
         for _, name in ipairs(profiles) do
-            info.text = name
-            info.value = name
-            info.checked = (name == GetCurrentProfile())
-            UIDropDownMenu_AddButton(info, level)
+            local isChecked = (name == current)
+            self:AddButton(name, name, function(val)
+                addon_data.db:SetProfile(val)
+                RefreshDropdownText()
+                RefreshAllAfterProfileChange()
+            end, isChecked)
         end
+        self:UpdateHeight()
     end
 
-    UIDropDownMenu_Initialize(panel.profile_dropdown, InitializeDropDown)
-    UIDropDownMenu_SetWidth(panel.profile_dropdown, 140)
+    panel.profile_dropdown.initialize = InitializeDropDown
     RefreshDropdownText()
 
-    -- New profile name box
     panel.new_profile_editbox = addon_data.config.EditBoxFactory(
         "WSTNewProfileEditBox",
         panel,
@@ -365,7 +524,6 @@ addon_data.config.CreateProfilesPanel = function(parent)
     )
     panel.new_profile_editbox:SetPoint("TOPLEFT", 205, -75)
 
-    -- Create button
     panel.create_btn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     panel.create_btn:SetSize(90, 22)
     panel.create_btn:SetPoint("LEFT", panel.new_profile_editbox, "RIGHT", 10, 0)
@@ -375,39 +533,31 @@ addon_data.config.CreateProfilesPanel = function(parent)
         if not name or name == "" then return end
         addon_data.db:SetProfile(name)
         panel.new_profile_editbox:SetText("")
-        UIDropDownMenu_Initialize(panel.profile_dropdown, InitializeDropDown)
         RefreshDropdownText()
         RefreshAllAfterProfileChange()
     end)
 
-    -- Copy From (dropdown)
-    panel.copy_from_dropdown = CreateFrame("Frame", addon_name .. "CopyFromDropDown", panel, "UIDropDownMenuTemplate")
+    panel.copy_from_dropdown = CreateCustomDropDown(panel, addon_name .. "CopyFromDropDown", 140, L["Copy from..."])
     panel.copy_from_dropdown:SetPoint("TOPLEFT", 10, -110)
-    UIDropDownMenu_SetWidth(panel.copy_from_dropdown, 140)
-    UIDropDownMenu_SetText(panel.copy_from_dropdown, L["Copy from..."])
 
-    local function InitializeCopyFrom(self, level)
-        local info = UIDropDownMenu_CreateInfo()
-        info.func = function(btn)
-            -- copy chosen profile into current
-            addon_data.db:CopyProfile(btn.value)
-            UIDropDownMenu_SetText(panel.copy_from_dropdown, L["Copy from..."])
-            RefreshAllAfterProfileChange()
-        end
+    local function InitializeCopyFrom(self)
+        self:ResetButtons()
 
         local current = GetCurrentProfile()
         local profiles = addon_data.db:GetProfiles()
         table.sort(profiles)
         for _, name in ipairs(profiles) do
             if name ~= current then
-                info.text = name
-                info.value = name
-                info.checked = false
-                UIDropDownMenu_AddButton(info, level)
+                self:AddButton(name, name, function(val)
+                    addon_data.db:CopyProfile(val)
+                    panel.copy_from_dropdown:SetText(L["Copy from..."])
+                    RefreshAllAfterProfileChange()
+                end, false)
             end
         end
+        self:UpdateHeight()
     end
-    UIDropDownMenu_Initialize(panel.copy_from_dropdown, InitializeCopyFrom)
+    panel.copy_from_dropdown.initialize = InitializeCopyFrom
 
     StaticPopupDialogs["WST_CONFIRM_DELETE_PROFILE"] = {
         text = L["Delete active profile? This cannot be undone."],
@@ -417,15 +567,13 @@ addon_data.config.CreateProfilesPanel = function(parent)
             if not addon_data or not addon_data.db or not profileName then return end
             if profileName == "Default" then return end
 
-            -- Must switch away before deleting (AceDB requirement)
             addon_data.db:SetProfile("Default")
             addon_data.db:DeleteProfile(profileName)
 
-            -- Refresh bindings/UI
             if addon_data.core and addon_data.core.RefreshFromDB then
                 addon_data.core.RefreshFromDB()
             end
-            UIDropDownMenu_SetText(panel.profile_dropdown, addon_data.db:GetCurrentProfile())
+            panel.profile_dropdown:SetText(addon_data.db:GetCurrentProfile())
         end,
         timeout = 0,
         whileDead = true,
@@ -450,14 +598,12 @@ addon_data.config.CreateProfilesPanel = function(parent)
         preferredIndex = 3,
     }
 
-    -- Reset profile button
     panel.reset_btn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     panel.reset_btn:SetSize(150, 22)
     panel.reset_btn:SetPoint("LEFT", panel.copy_from_dropdown, "RIGHT", 10, 0)
     panel.reset_btn:SetText(L["Reset Active Profile"])
     panel.reset_btn:SetScript("OnClick", function()
         StaticPopup_Show("WST_CONFIRM_RESET_PROFILE", addon_data.db:GetCurrentProfile(), nil, addon_data.db:GetCurrentProfile())
-
         RefreshAllAfterProfileChange()
     end)
 
@@ -470,14 +616,12 @@ addon_data.config.CreateProfilesPanel = function(parent)
         if current == "Default" then return end
         StaticPopup_Show("WST_CONFIRM_DELETE_PROFILE", current, nil, current)
 
-                -- Refresh UI / bindings
         if addon_data.core.RefreshFromDB then
             addon_data.core.RefreshFromDB()
         end
 
         RefreshAllAfterProfileChange()
-        -- Rebuild dropdowns / labels if you do that
-        UIDropDownMenu_SetText(panel.profile_dropdown, addon_data.db:GetCurrentProfile())
+        panel.profile_dropdown:SetText(addon_data.db:GetCurrentProfile())
     end)
 
     panel:SetHeight(220)
